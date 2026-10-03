@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Mockup Studio · Generador de mockups de smartwatch</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='11' y='1' width='10' height='30' rx='3' fill='%2334373e'/%3E%3Ccircle cx='16' cy='16' r='11' fill='%23ff8a4c'/%3E%3Ccircle cx='16' cy='16' r='8' fill='%23111214'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="/src/styles/main.css">
+  <script type="module" src="/src/main.js"></script>
+</head>
+<body>
+  <div class="app" id="app">
+
+    <aside class="panel" aria-label="Configuración del mockup">
+      <header class="panel__header">
+        <span class="panel__eyebrow" id="frame-badge"></span>
+        <h1 class="panel__title">Mockup Studio</h1>
+      </header>
+
+      <section class="panel__section">
+        <h2 class="section-title">Pantalla</h2>
+        <label for="screenshot-input" class="dropzone" id="dropzone">
+          <input id="screenshot-input" type="file" accept="image/png,image/jpeg,image/webp" class="visually-hidden">
+          <span class="dropzone__icon" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4"/><path d="m6 10 6-6 6 6"/><path d="M4 20h16"/></svg>
+          </span>
+          <span class="dropzone__text">
+            <span class="dropzone__title" id="dropzone-title"></span>
+            <span class="dropzone__hint" id="dropzone-hint"></span>
+          </span>
+        </label>
+        <button type="button" class="btn btn--ghost btn--small" id="clear-screenshot" hidden>Quitar screenshot</button>
+      </section>
+
+      <section class="panel__section">
+        <h2 class="section-title">Tipo de mockup</h2>
+        <div class="segmented" role="group" aria-label="Tipo de mockup" id="mode-options"></div>
+        <span class="label">Formato</span>
+        <div class="segmented" role="group" aria-label="Formato de salida" id="format-options"></div>
+        <span class="label">Resolución de exportación</span>
+        <div class="dimensions">
+          <label class="dimension">
+            <span class="dimension__name">An</span>
+            <input type="number" id="output-width" step="1" inputmode="numeric" aria-label="Ancho en píxeles">
+            <span class="dimension__unit">px</span>
+          </label>
+          <span class="dimensions__by" aria-hidden="true">×</span>
+          <label class="dimension">
+            <span class="dimension__name">Al</span>
+            <input type="number" id="output-height" step="1" inputmode="numeric" aria-label="Alto en píxeles">
+            <span class="dimension__unit">px</span>
+          </label>
+        </div>
+      </section>
+
+      <section class="panel__section" id="text-section" hidden>
+        <h2 class="section-title">Funcionalidades</h2>
+        <label for="title-input" class="label">Título</label>
+        <input id="title-input" type="text" class="field">
+        <label for="subtitle-input" class="label">Subtítulo (opcional)</label>
+        <input id="subtitle-input" type="text" class="field">
+        <label for="features-input" class="label">Lista · una funcionalidad por línea</label>
+        <textarea id="features-input" class="field" rows="7"></textarea>
+        <span class="label">Tipografía del título</span>
+        <div class="segmented" role="group" aria-label="Tipografía del título" id="font-options"></div>
+        <span class="label">Color del texto</span>
+        <div class="segmented" role="group" aria-label="Color del texto" id="tone-options"></div>
+        <label class="color-field color-field--inline">
+          <input type="color" id="accent-input" aria-label="Color de acento">
+          <span class="label">Acento de viñetas</span>
+          <span class="value" id="accent-value"></span>
+        </label>
+      </section>
+
+      <section class="panel__section">
+        <h2 class="section-title">Fondo degradado</h2>
+        <div class="swatches" role="group" aria-label="Degradados predefinidos" id="preset-options"></div>
+        <div class="color-grid">
+          <label class="color-field"><input type="color" id="color-start" aria-label="Color inicial"><span class="value" id="color-start-value"></span></label>
+          <label class="color-field"><input type="color" id="color-mid" aria-label="Color intermedio"><span class="value" id="color-mid-value"></span></label>
+          <label class="color-field"><input type="color" id="color-end" aria-label="Color final"><span class="value" id="color-end-value"></span></label>
+        </div>
+        <label class="checkbox"><input type="checkbox" id="use-mid-color"><span>Usar color intermedio</span></label>
+        <div class="segmented" role="group" aria-label="Tipo de degradado" id="gradient-options"></div>
+        <div class="slider" id="angle-control">
+          <div class="slider__head">
+            <label for="angle-input" class="label">Ángulo</label>
+            <output class="value" id="angle-value" for="angle-input"></output>
+          </div>
+          <input id="angle-input" type="range" min="0" max="360" step="1" class="range">
+        </div>
+      </section>
+
+      <section class="panel__section">
+        <h2 class="section-title">Dispositivo</h2>
+        <div class="control-group" id="frame-control">
+          <span class="label">Modelo</span>
+          <div class="segmented segmented--compact" role="group" aria-label="Modelo de reloj" id="frame-options"></div>
+        </div>
+        <span class="label">Acabado del bisel</span>
+        <div class="segmented segmented--compact" role="group" aria-label="Acabado del bisel" id="finish-options"></div>
+        <span class="label">Correa</span>
+        <div class="segmented segmented--compact" role="group" aria-label="Correa" id="strap-options"></div>
+        <span class="label">Material de la correa</span>
+        <div class="row">
+          <div class="segmented segmented--compact row__grow" role="group" aria-label="Material de la correa" id="strap-material-options"></div>
+          <label class="color-field color-field--swatch"><input type="color" id="strap-color" aria-label="Color de la correa"></label>
+        </div>
+        <div class="slider">
+          <div class="slider__head">
+            <label for="size-input" class="label">Tamaño del reloj</label>
+            <output class="value" id="size-value" for="size-input"></output>
+          </div>
+          <input id="size-input" type="range" min="60" max="130" step="1" class="range">
+        </div>
+        <label class="checkbox"><input type="checkbox" id="ticks-input"><span>Marcas de minutos en el bisel</span></label>
+      </section>
+
+      <section class="panel__section">
+        <h2 class="section-title">Marca</h2>
+        <div class="control-group" id="brand-options"></div>
+      </section>
+
+      <section class="panel__section panel__section--last">
+        <h2 class="section-title">Efectos</h2>
+        <div class="slider">
+          <div class="slider__head">
+            <label for="shadow-input" class="label">Sombra</label>
+            <output class="value" id="shadow-value" for="shadow-input"></output>
+          </div>
+          <input id="shadow-input" type="range" min="0" max="100" step="1" class="range">
+        </div>
+        <div class="checkbox-grid" id="effect-options"></div>
+      </section>
+    </aside>
+
+    <main class="workspace">
+      <div class="toolbar">
+        <div class="toolbar__info">
+          <span class="badge" id="output-size"></span>
+          <span class="toolbar__caption" id="output-mode"></span>
+        </div>
+        <div class="toolbar__actions">
+          <button type="button" class="btn btn--ghost" id="export-frame"></button>
+          <button type="button" class="btn btn--primary" id="export-mockup">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v12"/><path d="m6 10 6 6 6-6"/><path d="M4 20h16"/></svg>
+            Generar imagen
+          </button>
+        </div>
+      </div>
+      <div class="stage">
+        <canvas class="stage__canvas" id="preview" aria-label="Vista previa del mockup"></canvas>
+        <div class="stage__drop-hint" aria-hidden="true"><span>Suelta para colocar en la pantalla</span></div>
+      </div>
+    </main>
+
+  </div>
+
+  <dialog class="result" id="result-dialog" aria-labelledby="result-name">
+    <div class="result__preview checker"><img id="result-image" alt="Mockup generado"></div>
+    <div class="result__text">
+      <span class="result__name" id="result-name"></span>
+      <span class="result__hint">Si la descarga no empieza sola, haz clic derecho sobre la imagen y elige «Guardar imagen como…».</span>
+    </div>
+    <div class="result__actions">
+      <button type="button" class="btn btn--ghost" id="result-close">Cerrar</button>
+      <a class="btn btn--primary" id="result-download">Descargar PNG</a>
+    </div>
+  </dialog>
+</body>
+</html>
