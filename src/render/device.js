@@ -3,6 +3,7 @@ import { findById } from '../lib/registry.js';
 import { FINISHES } from '../config/finishes.js';
 import { FRAMES } from './frames/index.js';
 import { activeEffects, drawEffects } from './effects/index.js';
+import { applyMidDepth, viewOf } from './view.js';
 
 /** Radio de pantalla para el que está diseñado el marcador de posición. */
 const PLACEHOLDER_RADIUS = 225;
@@ -51,6 +52,27 @@ function shadeScreen(ctx, r) {
 }
 
 /**
+ * Canto lateral que asoma al girar el reloj: la franja entre la cara
+ * (elipse centrada) y la trasera (la misma elipse desplazada `back`).
+ */
+function drawCaseSide(ctx, frame, finish, { squeeze, back }) {
+  const R = frame.caseRadius, rx = R * squeeze, side = Math.sign(back);
+  ctx.beginPath();
+  ctx.ellipse(back, 0, rx, R, 0, -Math.PI / 2, Math.PI / 2, side < 0);
+  ctx.ellipse(0, 0, rx, R, 0, Math.PI / 2, -Math.PI / 2, side > 0);
+  ctx.closePath();
+  // Luz desde arriba y caída hacia la trasera redondeada.
+  const [light, dark] = finish.crown;
+  const vg = ctx.createLinearGradient(0, -R, 0, R);
+  vg.addColorStop(0, light); vg.addColorStop(0.3, finish.stops[1]); vg.addColorStop(0.65, finish.stops[0]); vg.addColorStop(1, dark);
+  ctx.fillStyle = vg; ctx.fill();
+  const hg = ctx.createLinearGradient(back + side * rx, 0, side * rx, 0);
+  hg.addColorStop(0, 'rgba(0,0,0,0.6)'); hg.addColorStop(0.4, 'rgba(0,0,0,0.12)');
+  hg.addColorStop(0.8, 'rgba(255,255,255,0.10)'); hg.addColorStop(1, 'rgba(0,0,0,0.3)');
+  ctx.fillStyle = hg; ctx.fill();
+}
+
+/**
  * Dibuja el reloj completo centrado en (x, y) con la escala dada.
  * Con `frameOnly` omite la sombra y deja la pantalla transparente.
  */
@@ -60,11 +82,23 @@ export function drawDevice(ctx, state, { x, y, scale, frameOnly = false }) {
   const shadow = state.shadow / 100;
   const r = frame.screen.radius;
   const env = { frame };
+  const view = viewOf(state, frame);
 
   ctx.save();
   ctx.translate(x, y);
   ctx.scale(scale, scale);
+  ctx.save();
+  applyMidDepth(ctx, view);
   if (!frameOnly && shadow > 0) frame.drawShadow(ctx, shadow, scale);
+  ctx.restore();
+  if (view.back) drawCaseSide(ctx, frame, finish, view);
+  ctx.save();
+  applyMidDepth(ctx, view);
+  frame.drawButtons(ctx, { finish });
+  ctx.restore();
+
+  // Cara del reloj: todo lo que sigue usa coordenadas del marco estrechadas por el giro.
+  ctx.scale(view.squeeze, 1);
   frame.drawBody(ctx, { finish, ticks: state.ticks });
 
   ctx.save();

@@ -33,11 +33,13 @@ src/
     backgrounds.js          Degradados predefinidos y tipos de degradado
     finishes.js             Acabados metálicos
     straps.js               Estilos de correa
+    views.js                Orientaciones del reloj
     typography.js           Fuentes del título, tonos de texto y fuentes a precargar
   render/                   Dibujo en canvas (no toca el DOM de la UI)
     scene.js                Orquesta el mockup completo y el PNG del marco
     background.js           Degradado de fondo y detección de fondo claro
-    strap.js                Correa
+    strap.js                Correa y asas
+    view.js                 Proyección del giro del reloj
     device.js               Reloj: cuerpo, pantalla, screenshot y efectos de pantalla
     feature-list.js         Bloque de texto del modo funcionalidades
     materials.js            Degradado metálico reutilizable
@@ -70,11 +72,18 @@ usan el mismo código.
 ### Añadir un marco (modelo de reloj)
 
 1. Crea `src/render/frames/mi-marco.js` siguiendo el contrato documentado en
-   `src/render/frames/index.js` (`round.js` sirve de ejemplo).
+   `src/render/frames/index.js` (`round.js` sirve de ejemplo; las piezas comunes
+   —corona, pulsadores, escalas grabadas— están en `parts.js`).
 2. Añádelo a la lista `FRAMES`.
 
-El selector «Modelo» aparece en el panel en cuanto hay más de un marco. Los efectos, la correa y
-la exportación del marco leen sus medidas del propio marco.
+El marco aparece en el selector «Bisel» del panel. Los efectos, la correa, sus asas, el canto
+lateral de las vistas giradas y la exportación del marco leen sus medidas del propio marco.
+
+### Orientaciones
+
+`src/config/views.js` define los giros del reloj (frontal, izquierda, derecha) en grados. El giro
+es una proyección ortográfica (`render/view.js`): la cara se estrecha y asoma el canto lateral,
+cuyo grosor da `depth` de cada marco.
 
 ### Añadir un efecto visual
 

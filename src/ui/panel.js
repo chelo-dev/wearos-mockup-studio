@@ -3,6 +3,7 @@ import { MODES, OUTPUT_LIMITS } from '../config/modes.js';
 import { GRADIENT_PRESETS, GRADIENT_TYPES } from '../config/backgrounds.js';
 import { FINISHES } from '../config/finishes.js';
 import { STRAP_STYLES } from '../config/straps.js';
+import { VIEWS } from '../config/views.js';
 import { TEXT_TONES, TITLE_FONTS } from '../config/typography.js';
 import { BRAND_MARKS } from '../config/branding.js';
 import { FRAMES } from '../render/frames/index.js';
@@ -129,6 +130,7 @@ export function mountPanel(root, store) {
   // Dispositivo
   $('frame-control').hidden = FRAMES.length < 2;
   bindChoice(store, $('frame-options'), { options: FRAMES, read: (st) => st.frame, write: set('frame') });
+  bindChoice(store, $('view-options'), { options: VIEWS, read: (st) => st.view, write: set('view') });
   bindChoice(store, $('finish-options'), { options: FINISHES, read: (st) => st.finish, write: set('finish') });
   bindChoice(store, $('strap-options'), { options: STRAP_STYLES, read: (st) => st.strap, write: set('strap') });
   bindChoice(store, $('strap-material-options'), { options: STRAP_MATERIALS, read: (st) => st.strapMaterial, write: set('strapMaterial') });

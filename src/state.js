@@ -34,6 +34,7 @@ export function createInitialState() {
     // Dispositivo
     frame: FRAMES[0].id,
     finish: 'grafito',
+    view: 'front',
     strap: 'fade',
     strapMaterial: STRAP_MATERIALS[0].id,
     strapColor: '#1c1d21',

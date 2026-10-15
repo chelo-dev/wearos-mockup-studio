@@ -3,46 +3,74 @@ import { luminance } from '../lib/color.js';
 import { findById } from '../lib/registry.js';
 import { getNoiseTile } from '../lib/noise.js';
 import { FINISHES } from '../config/finishes.js';
+import { applyMidDepth, viewOf } from './view.js';
 
 let offscreen = null;
 
+/** Tramo (unidades del marco) en el que la correa pasa del ancho del conector al de los extremos. */
+const TAPER = 240;
+
 /**
- * Contorno de la correa en unidades del marco: se estrecha de `sw` (junto a
- * la caja, y = 0) a `se` (extremos, y = -top / y = bot).
+ * Contorno de la correa en unidades del marco: ancho `sw` bajo la caja
+ * (hasta |y| = R), se estrecha hasta `se` a lo largo de TAPER y sigue recta
+ * hasta los extremos (y = -top / y = bot).
  */
-function strapGeometry(top, bot, sw, se) {
-  const widthAt = (y) => sw + (se - sw) * (y < 0 ? -y / top : y / bot);
+function strapGeometry(top, bot, R, sw, se) {
+  const t = R + TAPER;
+  top = Math.max(top, t + 1);
+  bot = Math.max(bot, t + 1);
+  const widthAt = (y) => {
+    const d = Math.abs(y);
+    return d <= R ? sw : d >= t ? se : sw + (se - sw) * (d - R) / TAPER;
+  };
+  // Perfil de un canto, de un extremo al otro: [semiancho, y].
+  const profile = [[se, -top], [se, -t], [sw, -R], [sw, R], [se, t], [se, bot]];
   return {
     top, bot, sw, se, widthAt,
     trace(o) {
-      o.beginPath(); o.moveTo(-se, -top); o.lineTo(se, -top); o.lineTo(sw, 0); o.lineTo(se, bot); o.lineTo(-se, bot); o.lineTo(-sw, 0); o.closePath();
+      o.beginPath();
+      profile.forEach(([w, y]) => o.lineTo(w, y));
+      profile.slice().reverse().forEach(([w, y]) => o.lineTo(-w, y));
+      o.closePath();
     },
     /** Línea paralela al canto del lado `side` (-1 izquierda, 1 derecha), `inset` hacia dentro. */
     edgeLine(o, side, inset) {
-      o.beginPath(); o.moveTo(side * (se - inset), -top); o.lineTo(side * (sw - inset), 0); o.lineTo(side * (se - inset), bot);
+      o.beginPath();
+      profile.forEach(([w, y]) => o.lineTo(side * (w - inset), y));
     },
     /** Rellena el rectángulo que envuelve la correa (usar con el contorno como recorte). */
     fillAll(o) {
-      const hw = Math.max(sw, se);
-      o.fillRect(-hw, -top, 2 * hw, top + bot);
+      o.fillRect(-sw, -top, 2 * sw, top + bot);
     },
   };
 }
 
-/** Silicona lisa con filos marcados. */
-function paintPlastic(o, g, { color }) {
-  o.fillStyle = color; g.fillAll(o);
-  o.strokeStyle = 'rgba(255,255,255,0.07)'; o.lineWidth = 1.5;
-  [-1, 1].forEach((side) => { g.edgeLine(o, side, 12); o.stroke(); });
-}
-
-/** Cuero clásico: grano, cantos teñidos y pespunte a lo largo de ambos bordes. */
-function paintLeather(o, g, { color }) {
-  o.fillStyle = color; g.fillAll(o);
+/** Grano fino superpuesto a todo el material. */
+function overlayNoise(o, g, alpha, mode) {
   o.save();
-  o.globalAlpha = 0.16; o.globalCompositeOperation = 'overlay';
+  o.globalAlpha = alpha; o.globalCompositeOperation = mode;
   o.fillStyle = o.createPattern(getNoiseTile(), 'repeat'); g.fillAll(o);
   o.restore();
+}
+
+/**
+ * Fluoroelastómero deportivo (como las correas Active, Sport o de
+ * fluorocaucho): acabado mate y una junta donde la banda sale del conector.
+ */
+function paintSport(o, g, { color, frame }) {
+  o.fillStyle = color; g.fillAll(o);
+  overlayNoise(o, g, 0.06, 'soft-light');
+  const y = frame.caseRadius + 16;
+  [-1, 1].forEach((end) => {
+    o.fillStyle = 'rgba(0,0,0,0.4)'; o.fillRect(-g.sw, end * y - 0.9, 2 * g.sw, 1.8);
+    o.fillStyle = 'rgba(255,255,255,0.08)'; o.fillRect(-g.sw, end * (y + 2.2) - 0.6, 2 * g.sw, 1.2);
+  });
+}
+
+/** Cuero: grano, cantos teñidos y pespunte a lo largo de ambos bordes. */
+function paintLeather(o, g, { color }) {
+  o.fillStyle = color; g.fillAll(o);
+  overlayNoise(o, g, 0.16, 'overlay');
 
   o.strokeStyle = 'rgba(0,0,0,0.45)'; o.lineWidth = 5;
   [-1, 1].forEach((side) => { g.edgeLine(o, side, 1.5); o.stroke(); });
@@ -83,6 +111,37 @@ function paintMetal(o, g, { finish, frame }) {
   });
 }
 
+/**
+ * Volumen común a todos los materiales: sección redondeada (cantos oscuros
+ * con un filo de luz) y la curva de la correa alejándose hacia la muñeca.
+ */
+function shadeVolume(o, g, R, soft) {
+  const hg = o.createLinearGradient(-g.sw, 0, g.sw, 0);
+  hg.addColorStop(0, 'rgba(0,0,0,0.35)'); hg.addColorStop(0.16, 'rgba(255,255,255,0.07)'); hg.addColorStop(0.32, 'rgba(255,255,255,0.03)');
+  hg.addColorStop(0.7, 'rgba(0,0,0,0)'); hg.addColorStop(1, 'rgba(0,0,0,0.3)');
+  o.fillStyle = hg; g.fillAll(o);
+
+  o.lineJoin = 'round';
+  o.strokeStyle = 'rgba(0,0,0,0.38)'; o.lineWidth = 9;
+  [-1, 1].forEach((side) => { g.edgeLine(o, side, 0); o.stroke(); });
+  if (soft) {
+    [[-1, 0.2], [1, 0.08]].forEach(([side, alpha]) => {
+      o.strokeStyle = 'rgba(255,255,255,' + alpha + ')'; o.lineWidth = 1.6;
+      g.edgeLine(o, side, 5.5); o.stroke();
+    });
+  }
+
+  // A lo largo: sale del conector hacia el espectador y se curva lejos de él.
+  [-1, 1].forEach((end) => {
+    const lg = o.createLinearGradient(0, end * R * 0.85, 0, end * (R + 520));
+    lg.addColorStop(0, 'rgba(255,255,255,0)'); lg.addColorStop(0.1, 'rgba(255,255,255,0.06)');
+    lg.addColorStop(0.4, 'rgba(0,0,0,0.05)'); lg.addColorStop(1, 'rgba(0,0,0,0.42)');
+    o.fillStyle = lg;
+    if (end < 0) o.fillRect(-g.sw, -g.top, 2 * g.sw, g.top);
+    else o.fillRect(-g.sw, 0, 2 * g.sw, g.bot);
+  });
+}
+
 /** Orificios pasantes en la correa inferior: dejan ver el fondo a través. */
 function punchHoles(o, g, { radius: r, step, count }, start) {
   for (let i = 0; i < count; i++) {
@@ -103,15 +162,47 @@ function punchHoles(o, g, { radius: r, step, count }, start) {
 }
 
 /**
+ * Asas metálicas a ambos lados de la correa, arriba y abajo. Nacen bajo la
+ * caja y se curvan hacia la muñeca, por eso se oscurecen hacia la punta.
+ */
+function drawLugs(o, frame, finish) {
+  const { halfWidth, lugs } = frame.strap;
+  const R = frame.caseRadius;
+  const x0 = halfWidth + 1, x1 = x0 + lugs.width, yB = R * 0.6, yT = R + lugs.length;
+  const [light, dark] = finish.crown;
+  [-1, 1].forEach((sy) => [-1, 1].forEach((sx) => {
+    o.save(); o.scale(sx, sy);
+    o.beginPath();
+    // Base ensanchada hacia la caja y punta redondeada.
+    o.moveTo(x0, yB); o.lineTo(x1 + 14, yB);
+    o.bezierCurveTo(x1 + 12, R * 0.92, x1, R + lugs.length * 0.35, x1 - 3, yT - 8);
+    o.quadraticCurveTo(x1 - 5, yT + 1, x0 + 6, yT);
+    o.quadraticCurveTo(x0, yT, x0, yT - 7);
+    o.closePath();
+    const mg = o.createLinearGradient(x0, 0, x1, 0);
+    mg.addColorStop(0, dark); mg.addColorStop(0.35, finish.stops[1]); mg.addColorStop(0.7, light); mg.addColorStop(1, dark);
+    o.fillStyle = mg; o.fill();
+    const vg = o.createLinearGradient(0, R * 0.9, 0, yT);
+    vg.addColorStop(0, 'rgba(0,0,0,0)'); vg.addColorStop(1, 'rgba(0,0,0,' + (sy > 0 ? 0.5 : 0.35) + ')');
+    o.fillStyle = vg; o.fill();
+    o.strokeStyle = 'rgba(0,0,0,0.4)'; o.lineWidth = 1; o.stroke();
+    o.beginPath(); o.moveTo(x0 + 1.5, R * 0.9); o.lineTo(x0 + 1.5, yT - 8);
+    o.strokeStyle = 'rgba(255,255,255,0.22)'; o.lineWidth = 1.2; o.stroke();
+    o.restore();
+  }));
+}
+
+/**
  * Materiales de la correa.
  *   usesColor  Si respeta el color elegido (el metal toma el acabado de la caja).
+ *   soft       Si el canto es redondeado y elástico (recibe un filo de luz).
  *   paint(o, geometry, { color, finish, frame })  Pinta el material ya recortado al contorno.
  *   holes      { radius, step, count } orificios de la correa inferior, o null.
  */
 export const STRAP_MATERIALS = [
-  { id: 'plastic', label: 'Plástico', usesColor: true, paint: paintPlastic, holes: { radius: 6.5, step: 30, count: 9 } },
-  { id: 'leather', label: 'Cuero', usesColor: true, paint: paintLeather, holes: { radius: 5, step: 26, count: 7 } },
-  { id: 'metal', label: 'Metal', usesColor: false, paint: paintMetal, holes: null },
+  { id: 'sport', label: 'Deportiva', usesColor: true, soft: true, paint: paintSport, holes: { radius: 5, step: 24, count: 9 } },
+  { id: 'leather', label: 'Cuero', usesColor: true, soft: false, paint: paintLeather, holes: { radius: 4.5, step: 26, count: 7 } },
+  { id: 'metal', label: 'Eslabones', usesColor: false, soft: false, paint: paintMetal, holes: null },
 ];
 
 /**
@@ -122,31 +213,33 @@ export const STRAP_MATERIALS = [
  *   overscan                  Cuánto sobresale del borde del lienzo.
  *   occlusion [r0, r1]        Sombra de contacto alrededor de la caja.
  *   fade [cerca, lejos]       Tramo de desvanecimiento (estilo «fade»).
+ *   lugs                      { width, length } de las asas metálicas, o null
+ *                             si la correa entra directamente en la caja.
  */
 export function drawStrap(ctx, { width: W, height: H, cx, cy, scale: s, frame }, state) {
   const k = state.shadow / 100;
   const m = frame.strap;
+  const R = frame.caseRadius;
   const material = findById(STRAP_MATERIALS, state.strapMaterial);
+  const finish = findById(FINISHES, state.finish);
   if (!offscreen) offscreen = document.createElement('canvas');
   offscreen.width = W;
   offscreen.height = H;
   const o = offscreen.getContext('2d');
 
   o.save(); o.translate(cx, cy); o.scale(s, s);
-  const g = strapGeometry(cy / s + m.overscan, (H - cy) / s + m.overscan, m.halfWidth, m.endHalfWidth);
+  applyMidDepth(o, viewOf(state, frame));
+  const g = strapGeometry(cy / s + m.overscan, (H - cy) / s + m.overscan, R, m.halfWidth, m.endHalfWidth);
   o.save();
   g.trace(o); o.clip();
-  material.paint(o, g, { color: state.strapColor, finish: findById(FINISHES, state.finish), frame });
-  // Volumen cilíndrico y sombra de contacto, comunes a todos los materiales.
-  const hg = o.createLinearGradient(-g.sw, 0, g.sw, 0);
-  hg.addColorStop(0, 'rgba(0,0,0,0.5)'); hg.addColorStop(0.18, 'rgba(255,255,255,0.08)'); hg.addColorStop(0.5, 'rgba(255,255,255,0.03)');
-  hg.addColorStop(0.82, 'rgba(0,0,0,0.12)'); hg.addColorStop(1, 'rgba(0,0,0,0.55)');
-  o.fillStyle = hg; g.fillAll(o);
+  material.paint(o, g, { color: state.strapColor, finish, frame });
+  shadeVolume(o, g, R, material.soft);
   const ao = o.createRadialGradient(0, 0, m.occlusion[0], 0, 0, m.occlusion[1]);
   ao.addColorStop(0, 'rgba(0,0,0,0.6)'); ao.addColorStop(1, 'rgba(0,0,0,0)');
   o.fillStyle = ao; g.fillAll(o);
   o.restore();
-  if (material.holes) punchHoles(o, g, material.holes, frame.caseRadius + 64);
+  if (material.holes) punchHoles(o, g, material.holes, R + 140);
+  if (m.lugs) drawLugs(o, frame, finish);
   o.restore();
 
   if (state.strap === 'fade') {
