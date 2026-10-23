@@ -1,20 +1,5 @@
 import { circlePath } from '../../lib/canvas.js';
-import { drawButton, drawCaseShadow, drawCrown, drawMetalDisc, drawTicks } from './parts.js';
-
-/** Brillo especular sobre el arco de radio `r` entre los ángulos `a0` y `a1`, más intenso en el centro. */
-function glint(ctx, r, a0, a1, width, alpha) {
-  let style = 'rgba(255,255,255,' + alpha * 0.6 + ')';
-  if (ctx.createConicGradient) {
-    const span = (a1 - a0) / (Math.PI * 2);
-    style = ctx.createConicGradient(a0, 0, 0);
-    style.addColorStop(0, 'rgba(255,255,255,0)');
-    style.addColorStop(span / 2, 'rgba(255,255,255,' + alpha + ')');
-    style.addColorStop(span, 'rgba(255,255,255,0)');
-    style.addColorStop(1, 'rgba(255,255,255,0)');
-  }
-  ctx.beginPath(); ctx.arc(0, 0, r, a0, a1);
-  ctx.strokeStyle = style; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke();
-}
+import { drawButton, drawCaseShadow, drawCrown, drawMetalDisc, drawTicks, glint } from './parts.js';
 
 /**
  * Cristal abombado que cubre todo el frente, con un aro metálico mínimo y

@@ -2,6 +2,7 @@ import round from './round.js';
 import dome from './dome.js';
 import rotating from './rotating.js';
 import sport from './sport.js';
+import realistic from './realistic.js';
 
 /**
  * Registro de marcos (biseles). Para añadir uno, crea un módulo en esta
@@ -21,4 +22,4 @@ import sport from './sport.js';
  *   drawButtons(ctx, { finish })        Corona y pulsadores (van sobre el canto lateral).
  *   drawBody(ctx, { finish, ticks })    Caja, bisel y marcas.
  */
-export const FRAMES = [round, dome, rotating, sport];
+export const FRAMES = [round, dome, rotating, sport, realistic];

@@ -5,7 +5,7 @@ renderizado en canvas y exporta:
 
 - **Solo mockup** en 1:1, 4:5 o 9:16.
 - **Gráfico de funcionalidades** (16:9 o 4:5) con título, subtítulo y lista con viñetas.
-- **Marco 512 px**: el reloj solo, con la pantalla transparente.
+- **Marco** (PNG de 512 px, o 576 px con el bisel Realista): el reloj solo, con la pantalla transparente.
 
 Todo se dibuja en el navegador; no hay backend.
 

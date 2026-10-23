@@ -73,6 +73,21 @@ export function drawDarkRing(ctx, finish, outer) {
   circlePath(ctx, 0, 0, outer); ctx.fillStyle = g; ctx.fill();
 }
 
+/** Brillo especular sobre el arco de radio `r` entre los ángulos `a0` y `a1`, más intenso en el centro. */
+export function glint(ctx, r, a0, a1, width, alpha) {
+  let style = 'rgba(255,255,255,' + alpha * 0.6 + ')';
+  if (ctx.createConicGradient) {
+    const span = (a1 - a0) / (Math.PI * 2);
+    style = ctx.createConicGradient(a0, 0, 0);
+    style.addColorStop(0, 'rgba(255,255,255,0)');
+    style.addColorStop(span / 2, 'rgba(255,255,255,' + alpha + ')');
+    style.addColorStop(span, 'rgba(255,255,255,0)');
+    style.addColorStop(1, 'rgba(255,255,255,0)');
+  }
+  ctx.beginPath(); ctx.arc(0, 0, r, a0, a1);
+  ctx.strokeStyle = style; ctx.lineWidth = width; ctx.lineCap = 'round'; ctx.stroke();
+}
+
 /** 60 marcas de minuto entre `inner` (las de cada 5) y `outer`. */
 export function drawTicks(ctx, { inner, minor, outer, alpha = 1 }) {
   for (let i = 0; i < 60; i++) {
