@@ -23,6 +23,59 @@ function setBrand(state, id, patch) {
   return { brand: { ...state.brand, [id]: { ...state.brand[id], ...patch } } };
 }
 
+/** Parche que actualiza el estado de un efecto (casilla o ajustes). */
+function setEffect(state, id, patch) {
+  return { effects: { ...state.effects, [id]: { ...state.effects[id], ...patch } } };
+}
+
+/** Casilla de un efecto y, si tiene `params`, sus deslizadores (visibles solo con el efecto activo). */
+function effectControl(store, fx) {
+  const label = document.createElement('label');
+  label.className = 'checkbox';
+  const check = document.createElement('input');
+  check.type = 'checkbox';
+  const text = document.createElement('span');
+  text.textContent = fx.label;
+  label.append(check, text);
+  bindCheckbox(store, check, { read: (st) => st.effects[fx.id].on, write: (on, st) => setEffect(st, fx.id, { on }) });
+  if (!fx.params) return label;
+
+  const block = document.createElement('div');
+  block.className = 'effect';
+  const params = document.createElement('div');
+  params.className = 'effect__params';
+  params.append(...fx.params.map((param) => {
+    const id = 'effect-' + fx.id + '-' + param.id;
+    const slider = document.createElement('div');
+    slider.className = 'slider';
+    const head = document.createElement('div');
+    head.className = 'slider__head';
+    const name = document.createElement('label');
+    name.className = 'label';
+    name.htmlFor = id;
+    name.textContent = param.label;
+    const value = document.createElement('output');
+    value.className = 'value';
+    value.htmlFor = id;
+    head.append(name, value);
+    const range = document.createElement('input');
+    range.type = 'range';
+    range.className = 'range';
+    range.id = id;
+    range.min = param.min;
+    range.max = param.max;
+    range.step = param.step;
+    slider.append(head, range);
+    const read = (st) => st.effects[fx.id][param.id];
+    bindInput(store, range, { read, write: (v, st) => setEffect(st, fx.id, { [param.id]: Number(v) }) });
+    bindText(store, value, (st) => read(st) + param.unit);
+    return slider;
+  }));
+  bindProp(store, params, 'hidden', (st) => !st.effects[fx.id].on);
+  block.append(label, params);
+  return block;
+}
+
 /** Lado de la imagen exportada: entero dentro de los límites; si no es un número, conserva `fallback`. */
 function parseOutputSide(value, fallback) {
   const n = Math.round(Number(value));
@@ -166,18 +219,7 @@ export function mountPanel(root, store) {
   // Efectos
   bindInput(store, $('shadow-input'), { read: (st) => st.shadow, write: set('shadow', Number) });
   bindText(store, $('shadow-value'), (st) => st.shadow + '%');
-  $('effect-options').replaceChildren(...EFFECTS.map((fx) => {
-    const label = document.createElement('label');
-    label.className = 'checkbox';
-    const input = document.createElement('input');
-    input.type = 'checkbox';
-    const text = document.createElement('span');
-    text.textContent = fx.label;
-    label.append(input, text);
-    bindCheckbox(store, input, {
-      read: (st) => st.effects[fx.id],
-      write: (checked, st) => ({ effects: { ...st.effects, [fx.id]: checked } }),
-    });
-    return label;
-  }));
+  // Primero las casillas simples (en dos columnas) y después los efectos con ajustes.
+  $('effect-options').replaceChildren(...EFFECTS.filter((fx) => !fx.params).map((fx) => effectControl(store, fx)));
+  $('effect-settings').replaceChildren(...EFFECTS.filter((fx) => fx.params).map((fx) => effectControl(store, fx)));
 }

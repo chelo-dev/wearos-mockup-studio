@@ -16,8 +16,10 @@ export function bareFrame({ id, label }) {
     depth: DEPTH,
     screen: { radius: CASE_RADIUS, hint: '450×450, redondo' },
     highlights: HIGHLIGHTS,
+    photoPixel: 0,
     image: null,
     silhouette: null,
+    matte: null,
     edges: null,
     ready: Promise.resolve(),
 

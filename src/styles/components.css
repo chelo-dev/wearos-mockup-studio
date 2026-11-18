@@ -218,6 +218,21 @@ input[type="color"]::-moz-color-swatch { border: 1px solid rgba(255, 255, 255, 0
   gap: 2px 12px;
 }
 
+/* Efectos con ajustes: casilla y, debajo, sus deslizadores sangrados */
+
+.effect-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.effect__params {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 4px 0 8px 26px;
+}
+
 /* Campos de texto */
 
 .field {

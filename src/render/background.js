@@ -1,7 +1,8 @@
 import { luminance } from '../lib/color.js';
 
-function gradientColors(state) {
-  return [state.colorStart, state.colorEnd].concat(state.useMidColor ? [state.colorMid] : []);
+/** Colores del degradado de fondo, en orden (inicio, medio si lo hay, final). */
+export function gradientColors(state) {
+  return state.useMidColor ? [state.colorStart, state.colorMid, state.colorEnd] : [state.colorStart, state.colorEnd];
 }
 
 /** true si el fondo es claro: decide el tono automático de texto y efectos. */

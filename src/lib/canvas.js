@@ -36,3 +36,21 @@ export function wrapText(ctx, text, maxWidth) {
   if (current) lines.push(current);
   return lines.length ? lines : [''];
 }
+
+const scratch = new Map();
+
+/**
+ * Contexto 2D de un lienzo auxiliar reutilizable (uno por `key`), vacío,
+ * de `width` × `height` y con el estado por defecto (sin transformación).
+ */
+export function scratchContext(key, width, height) {
+  let ctx = scratch.get(key);
+  if (!ctx) {
+    ctx = document.createElement('canvas').getContext('2d');
+    scratch.set(key, ctx);
+  }
+  // Asignar el tamaño, aunque no cambie, vacía el lienzo y reinicia su estado.
+  ctx.canvas.width = width;
+  ctx.canvas.height = height;
+  return ctx;
+}

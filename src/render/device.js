@@ -1,7 +1,8 @@
-import { circlePath } from '../lib/canvas.js';
+import { circlePath, scratchContext } from '../lib/canvas.js';
 import { findById } from '../lib/registry.js';
 import { FRAMES } from './frames/index.js';
 import { activeEffects, drawEffects } from './effects/index.js';
+import { gradientColors } from './background.js';
 import { applyMidDepth, viewOf } from './view.js';
 
 /** Radio de pantalla para el que está diseñado el marcador de posición. */
@@ -59,8 +60,6 @@ function shadeScreen(ctx, r) {
   ctx.restore();
 }
 
-let sideCanvas = null;
-
 /**
  * Canto lateral que asoma al girar el reloj: la silueta extruida desde la cara
  * (x = 0) hasta la trasera (x = `back`), pintada con el color del borde de la
@@ -71,10 +70,7 @@ function drawCaseSide(ctx, frame, { squeeze, back }, scale) {
   const { silhouette, edges, size, caseRadius } = frame;
   const span = Math.abs(back), dir = Math.sign(back);
   const w = Math.ceil((size + span) * scale) + 2, h = Math.ceil(size * scale) + 2;
-  if (!sideCanvas) sideCanvas = document.createElement('canvas');
-  sideCanvas.width = w;
-  sideCanvas.height = h;
-  const o = sideCanvas.getContext('2d');
+  const o = scratchContext('case-side', w, h);
   // Origen del marco en el lienzo auxiliar: centrado entre la cara y la trasera.
   o.setTransform(scale, 0, 0, scale, w / 2 - back / 2 * scale, h / 2);
   const steps = Math.ceil(span * 2);
@@ -99,7 +95,26 @@ function drawCaseSide(ctx, frame, { squeeze, back }, scale) {
   vg.addColorStop(0, 'rgba(255,255,255,0.18)'); vg.addColorStop(0.4, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.25)');
   o.fillStyle = vg; o.fillRect(-size, -size, size * 2 + span, size * 2);
 
-  ctx.drawImage(sideCanvas, back / 2 - w / 2 / scale, -h / 2 / scale, w / scale, h / scale);
+  ctx.drawImage(o.canvas, back / 2 - w / 2 / scale, -h / 2 / scale, w / scale, h / scale);
+}
+
+/**
+ * La foto del reloj. Con efectos de capa 'body' se pinta antes en un lienzo
+ * auxiliar a la resolución final (`scale` px por unidad), para que los
+ * efectos recorten o tiñan solo la foto y no lo que ya hay debajo.
+ */
+function drawBody(ctx, frame, state, scale) {
+  if (!frame.silhouette || !activeEffects(state, 'body').length) {
+    frame.drawBody(ctx);
+    return;
+  }
+  const side = Math.ceil(frame.size * scale);
+  const px = side / frame.size;
+  const o = scratchContext('body', side, side);
+  o.setTransform(px, 0, 0, px, side / 2, side / 2);
+  frame.drawBody(o);
+  drawEffects(o, state, 'body', { frame, scale: px, palette: gradientColors(state) });
+  ctx.drawImage(o.canvas, -frame.size / 2, -frame.size / 2, frame.size, frame.size);
 }
 
 /**
@@ -124,7 +139,7 @@ export function drawDevice(ctx, state, { x, y, scale, frameOnly = false }) {
 
   // Cara del reloj: todo lo que sigue usa coordenadas del marco estrechadas por el giro.
   ctx.scale(view.squeeze, 1);
-  frame.drawBody(ctx);
+  drawBody(ctx, frame, state, scale);
 
   ctx.save();
   frame.screenPath(ctx);
@@ -132,13 +147,13 @@ export function drawDevice(ctx, state, { x, y, scale, frameOnly = false }) {
   if (frameOnly) punchScreen(ctx, r);
   else paintScreen(ctx, r, state.screenshot);
   if (!frame.bare) shadeScreen(ctx, r);
-  drawEffects(ctx, activeEffects(state, 'screen'), env);
+  drawEffects(ctx, state, 'screen', env);
   ctx.restore();
 
   if (!frame.bare) {
     frame.screenPath(ctx);
     ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
   }
-  drawEffects(ctx, activeEffects(state, 'device'), env);
+  drawEffects(ctx, state, 'device', env);
   ctx.restore();
 }

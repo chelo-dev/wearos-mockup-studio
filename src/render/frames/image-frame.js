@@ -62,6 +62,23 @@ function makeSilhouette(image, screenRadiusPx) {
 }
 
 /**
+ * Máscara binaria de `silhouette`: opaca donde la silueta tiene algo de alfa.
+ * Conserva entero el desvanecido de la correa y el halo del recorte, que el
+ * efecto «Suavizar bordes» recorta después a la medida elegida.
+ */
+function makeMatte(silhouette) {
+  const canvas = document.createElement('canvas');
+  canvas.width = silhouette.width;
+  canvas.height = silhouette.height;
+  const c = canvas.getContext('2d');
+  c.drawImage(silhouette, 0, 0);
+  const data = c.getImageData(0, 0, canvas.width, canvas.height);
+  for (let i = 3; i < data.data.length; i += 4) data.data[i] = data.data[i] > 8 ? 255 : 0;
+  c.putImageData(data, 0, 0);
+  return canvas;
+}
+
+/**
  * Marco a partir de la foto de un reloj completo (caja, bisel, botones y
  * correa, con los extremos de la correa desvanecidos), sin fondo y con la
  * pantalla vacía (alfa 0). El PNG es cuadrado y está centrado en la
@@ -85,12 +102,15 @@ export function imageFrame({ id, label, src, side, screenRadiusPx, caseRadiusPx 
     depth: DEPTH,
     screen: { radius: screenRadiusPx * k, hint: '450×450, redondo' },
     highlights: HIGHLIGHTS,
+    photoPixel: k,
     image,
     silhouette: null,
+    matte: null,
     edges: null,
     /** Resuelve cuando la imagen está decodificada y la silueta lista. */
     ready: image.decode().then(() => {
       frame.silhouette = makeSilhouette(image, screenRadiusPx);
+      frame.matte = makeMatte(frame.silhouette);
       frame.edges = makeEdgeStrips(image);
     }),
 

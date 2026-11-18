@@ -93,14 +93,17 @@ color de su borde.
 
 ### Añadir un efecto visual
 
-1. Crea `src/render/effects/mi-efecto.js` con `{ id, label, layer, enabledByDefault, draw(ctx, env) }`.
+1. Crea `src/render/effects/mi-efecto.js` con `{ id, label, layer, enabledByDefault, params?, draw(ctx, env, values) }`.
 2. Añádelo a `EFFECTS` en `src/render/effects/index.js`.
 
-Su casilla aparece sola en la sección «Efectos». `layer` decide cuándo se dibuja:
+Su casilla aparece sola en la sección «Efectos». Si define `params`
+(`[{ id, label, min, max, step, value, unit }]`), bajo la casilla aparecen sus deslizadores y `draw`
+recibe sus valores en `values`. `layer` decide cuándo se dibuja:
 
 | Capa         | Momento                                   | Coordenadas            |
 | ------------ | ----------------------------------------- | ---------------------- |
 | `background` | sobre el fondo, antes del reloj           | lienzo completo        |
+| `body`       | sobre la foto del reloj, en un lienzo aparte (puede recortarla o teñirla) | locales del marco, sin giro |
 | `screen`     | dentro de la pantalla, recortado          | locales del marco      |
 | `device`     | encima del reloj terminado                | locales del marco      |
 
