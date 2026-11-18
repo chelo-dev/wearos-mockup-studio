@@ -1,11 +1,11 @@
 # Mockup Studio
 
-Generador de mockups de smartwatch para Wear OS. Coloca un screenshot de 450 × 450 px en un reloj
-renderizado en canvas y exporta:
+Generador de mockups de smartwatch para Wear OS. Coloca un screenshot de 450 × 450 px en la foto de
+un reloj (5 modelos, con su correa) compuesta en canvas y exporta:
 
 - **Solo mockup** en 1:1, 4:5 o 9:16.
 - **Gráfico de funcionalidades** (16:9 o 4:5) con título, subtítulo y lista con viñetas.
-- **Marco** (PNG de 512 px, o 576 px con el bisel Realista): el reloj solo, con la pantalla transparente.
+- **Marco** (PNG cuadrado de 731 a 791 px según el modelo): el reloj solo, con la pantalla transparente.
 
 Todo se dibuja en el navegador; no hay backend.
 
@@ -31,19 +31,15 @@ src/
   config/                   Datos editables, sin lógica de dibujo
     modes.js                Tipos de mockup, formatos de salida y su layout
     backgrounds.js          Degradados predefinidos y tipos de degradado
-    finishes.js             Acabados metálicos
-    straps.js               Estilos de correa
     views.js                Orientaciones del reloj
     typography.js           Fuentes del título, tonos de texto y fuentes a precargar
   render/                   Dibujo en canvas (no toca el DOM de la UI)
     scene.js                Orquesta el mockup completo y el PNG del marco
     background.js           Degradado de fondo y detección de fondo claro
-    strap.js                Correa y asas
     view.js                 Proyección del giro del reloj
-    device.js               Reloj: cuerpo, pantalla, screenshot y efectos de pantalla
+    device.js               Reloj: sombra, canto lateral, foto, pantalla, screenshot y efectos
     feature-list.js         Bloque de texto del modo funcionalidades
-    materials.js            Degradado metálico reutilizable
-    frames/                 Registro de marcos (modelos de reloj)
+    frames/                 Registro de marcos (fotos de reloj) y `imageFrame`
     effects/                Registro de efectos visuales
   ui/                       Enlace entre el DOM y el store
     controls.js             Enlaces genéricos (texto, rangos, casillas, grupos de botones)
@@ -55,6 +51,8 @@ src/
   lib/                      Utilidades genéricas: store, canvas, color, registro
   styles/                   tokens, fuentes, base, layout y componentes
   assets/fonts/             Fuentes woff2 autoalojadas
+  assets/frames/            Fotos de los relojes (PNG sin fondo, pantalla transparente)
+  assets/brand/             Logo y marca de agua
 ```
 
 ### Flujo de datos
@@ -62,7 +60,7 @@ src/
 1. La UI llama a `store.setState(parche)`.
 2. El store notifica a los suscriptores.
 3. Los controles se resincronizan y la vista previa se redibuja (como mucho una vez por frame).
-4. `render/` lee el estado y pinta: fondo → efectos de fondo → correa → reloj → texto.
+4. `render/` lee el estado y pinta: fondo → efectos de fondo → reloj → texto → marcas.
 
 El render es una función del estado: misma entrada, misma imagen. La vista previa y la exportación
 usan el mismo código.
@@ -71,19 +69,27 @@ usan el mismo código.
 
 ### Añadir un marco (modelo de reloj)
 
-1. Crea `src/render/frames/mi-marco.js` siguiendo el contrato documentado en
-   `src/render/frames/index.js` (`round.js` sirve de ejemplo; las piezas comunes
-   —corona, pulsadores, escalas grabadas— están en `parts.js`).
-2. Añádelo a la lista `FRAMES`.
+Cada marco es la foto de un reloj completo (caja, bisel, botones y correa) preparada así:
 
-El marco aparece en el selector «Bisel» del panel. Los efectos, la correa, sus asas, el canto
-lateral de las vistas giradas y la exportación del marco leen sus medidas del propio marco.
+- PNG sin fondo (alfa 0) y con la pantalla vacía (alfa 0 dentro de su círculo).
+- Cuadrado y centrado en el centro de la pantalla.
+- Extremos de la correa desvanecidos, para que no terminen en un corte recto.
+
+1. Guarda el PNG en `src/assets/frames/` e impórtalo en `src/render/frames/index.js`.
+2. Añade su entrada a `FRAMES` con las medidas en px del PNG: `side` (lado), `screenRadiusPx`
+   (radio del hueco de la pantalla) y `caseRadiusPx` (radio de la caja sin botones).
+
+`imageFrame` (`src/render/frames/image-frame.js`) escala la foto para que la caja mida siempre lo
+mismo y genera a partir de ella la silueta (sombra proyectada) y el color de los cantos (vistas
+giradas). El marco aparece en el selector «Bisel» del panel, numerado. El primero de la lista,
+«Sin marco» (`bare-frame.js`), es el predeterminado y muestra solo el screenshot recortado en círculo.
 
 ### Orientaciones
 
 `src/config/views.js` define los giros del reloj (frontal, izquierda, derecha) en grados. El giro
 es una proyección ortográfica (`render/view.js`): la cara se estrecha y asoma el canto lateral,
-cuyo grosor da `depth` de cada marco.
+cuyo grosor da `depth` de cada marco. El canto se pinta extruyendo la silueta de la foto con el
+color de su borde.
 
 ### Añadir un efecto visual
 
@@ -94,11 +100,11 @@ Su casilla aparece sola en la sección «Efectos». `layer` decide cuándo se di
 
 | Capa         | Momento                                   | Coordenadas            |
 | ------------ | ----------------------------------------- | ---------------------- |
-| `background` | sobre el fondo, antes de correa y reloj   | lienzo completo        |
+| `background` | sobre el fondo, antes del reloj           | lienzo completo        |
 | `screen`     | dentro de la pantalla, recortado          | locales del marco      |
 | `device`     | encima del reloj terminado                | locales del marco      |
 
-### Añadir formatos, degradados, acabados o correas
+### Añadir formatos, degradados o fuentes
 
 Son datos: añade una entrada en el archivo correspondiente de `src/config/` y el panel la muestra.
 Un formato nuevo necesita su función `layout` (ver `modes.js`).

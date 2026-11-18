@@ -3,7 +3,6 @@ import { MODES } from '../config/modes.js';
 import { FRAMES } from './frames/index.js';
 import { activeEffects, drawEffects } from './effects/index.js';
 import { isLightBackground, paintBackground } from './background.js';
-import { drawStrap } from './strap.js';
 import { drawDevice } from './device.js';
 import { drawFeatureList } from './feature-list.js';
 import { brandBandHeight, drawBrandMarks } from './branding.js';
@@ -11,6 +10,12 @@ import { brandBandHeight, drawBrandMarks } from './branding.js';
 /** Caja en la que se encaja la vista previa (lado corto / lado largo, en px). */
 const PREVIEW_SHORT = 1080;
 const PREVIEW_LONG = 1920;
+
+/**
+ * Unidades de diseño que ocupa `layout().device` al 100 %: la caja (radio 244
+ * en todos los marcos) llena el 95 %; asas y botones sobresalen.
+ */
+const DEVICE_SPAN = 512;
 
 /** Modo activo, resolución de salida y el atajo que coincide con ella (o null). */
 export function resolveOutput(state) {
@@ -39,7 +44,7 @@ export function renderMockup(canvas, state, { width: W, height: H }) {
   const { mode } = resolveOutput(state);
   const frame = findById(FRAMES, state.frame);
   const area = mode.layout(W, H);
-  const scale = area.device * (state.size / 100) / frame.size;
+  const scale = area.device * (state.size / 100) / DEVICE_SPAN;
   const scene = {
     width: W,
     height: H,
@@ -56,7 +61,6 @@ export function renderMockup(canvas, state, { width: W, height: H }) {
   ctx.clearRect(0, 0, W, H);
   paintBackground(ctx, scene, state);
   drawEffects(ctx, activeEffects(state, 'background'), scene);
-  if (state.strap !== 'none') drawStrap(ctx, scene, state);
   drawDevice(ctx, state, { x: scene.cx, y: scene.cy, scale });
   if (area.box) {
     // El texto no baja hasta la franja de las marcas para no pisarlas.

@@ -94,20 +94,11 @@
       <section class="panel__section">
         <h2 class="section-title">Dispositivo</h2>
         <div class="control-group" id="frame-control">
-          <span class="label">Bisel</span>
-          <div class="segmented segmented--compact" role="group" aria-label="Bisel" id="frame-options"></div>
+          <label for="frame-select" class="label">Bisel</label>
+          <select id="frame-select" class="field"></select>
         </div>
         <span class="label">Orientación</span>
         <div class="segmented segmented--compact" role="group" aria-label="Orientación del reloj" id="view-options"></div>
-        <span class="label">Acabado</span>
-        <div class="segmented segmented--compact" role="group" aria-label="Acabado del metal" id="finish-options"></div>
-        <span class="label">Correa</span>
-        <div class="segmented segmented--compact" role="group" aria-label="Correa" id="strap-options"></div>
-        <span class="label">Material de la correa</span>
-        <div class="row">
-          <div class="segmented segmented--compact row__grow" role="group" aria-label="Material de la correa" id="strap-material-options"></div>
-          <label class="color-field color-field--swatch"><input type="color" id="strap-color" aria-label="Color de la correa"></label>
-        </div>
         <div class="slider">
           <div class="slider__head">
             <label for="size-input" class="label">Tamaño del reloj</label>
@@ -115,7 +106,6 @@
           </div>
           <input id="size-input" type="range" min="60" max="130" step="1" class="range">
         </div>
-        <label class="checkbox"><input type="checkbox" id="ticks-input"><span>Marcas de minutos en el bisel</span></label>
       </section>
 
       <section class="panel__section">

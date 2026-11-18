@@ -2,7 +2,6 @@ import { MODES } from './config/modes.js';
 import { BRAND_MARKS } from './config/branding.js';
 import { FRAMES } from './render/frames/index.js';
 import { EFFECTS } from './render/effects/index.js';
-import { STRAP_MATERIALS } from './render/strap.js';
 
 /** Estado inicial de la aplicación. Toda la UI y el render derivan de él. */
 export function createInitialState() {
@@ -33,13 +32,8 @@ export function createInitialState() {
 
     // Dispositivo
     frame: FRAMES[0].id,
-    finish: 'grafito',
     view: 'front',
-    strap: 'fade',
-    strapMaterial: STRAP_MATERIALS[0].id,
-    strapColor: '#1c1d21',
     size: 100,
-    ticks: false,
 
     // Efectos
     shadow: 70,

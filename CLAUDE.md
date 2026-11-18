@@ -5,7 +5,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ## Proyecto
 
 Mockup Studio: app web 100 % cliente (Vite + JS vanilla, sin framework ni backend) que coloca un
-screenshot de Wear OS (450 × 450) en un reloj dibujado en canvas y exporta PNG. La interfaz, los
+screenshot de Wear OS (450 × 450) en la foto de un reloj compuesta en canvas y exporta PNG. La interfaz, los
 comentarios y los nombres de archivo exportados están en español; mantén ese idioma.
 
 ## Comandos
@@ -25,7 +25,8 @@ vista previa en el navegador.
   con doble clic (`file://`). No añadas recursos de red en tiempo de ejecución (CDN, `fetch`, Google
   Fonts): las fuentes están autoalojadas en `src/assets/fonts/` y las imágenes se importan desde JS
   (`import url from '...png'`) para que Vite las incruste.
-- El logo y la marca de agua están en `src/assets/brand/` (PNG ya recortados).
+- El logo y la marca de agua están en `src/assets/brand/` y las fotos de los relojes en
+  `src/assets/frames/` (PNG ya recortados; ver «Marcos» abajo).
 
 ## Arquitectura
 
@@ -39,22 +40,30 @@ y la vista previa se redibuja como mucho una vez por `requestAnimationFrame` (`u
   grupo de botones se reconstruye en cada actualización.
 - **Render** (`src/render/`): función pura del estado que no toca el DOM de la UI. `scene.js#renderMockup`
   lo usan tanto la vista previa (encajada en 1080 × 1920 por `previewSize`) como la exportación (lienzo
-  aparte a la resolución exacta). Orden de dibujo: fondo → efectos `background` → correa → reloj (sombra,
-  cuerpo, pantalla, efectos `screen` y `device`) → texto de funcionalidades → marcas (logo/marca de agua).
+  aparte a la resolución exacta). Orden de dibujo: fondo → efectos `background` → reloj (sombra, canto
+  lateral si está girado, foto, pantalla, efectos `screen` y `device`) → texto de funcionalidades → marcas (logo/marca de agua).
 - **Escalas**: dos sistemas de unidades.
   - Medidas del lienzo en px de un lienzo de referencia de 1080: multiplícalas por
     `scene.unit = min(W, H) / 1080`.
-  - Medidas del reloj en unidades de diseño del marco (`frame.size`, 512 en `round.js`), con origen
-    en el centro y escaladas por `scene.scale`.
+  - Medidas del reloj en unidades de diseño del marco, con origen en el centro de la pantalla y
+    escaladas por `scene.scale`. La caja mide siempre `caseRadius` = 244 y `layout().device`
+    equivale a 512 unidades (`DEVICE_SPAN` en `scene.js`); `frame.size` es el lado de la foto.
 - **Registros extensibles**: `render/frames/index.js` (`FRAMES`) y `render/effects/index.js` (`EFFECTS`)
   documentan su contrato en el propio archivo; el panel genera sus controles a partir de ellos.
   `layer` de un efecto decide la capa y el sistema de coordenadas.
-- **Datos** (`src/config/`): modos y su `layout(W, H)`, degradados, acabados, correas, tipografías y
+- **Datos** (`src/config/`): modos y su `layout(W, H)`, degradados, orientaciones, tipografías y
   marcas. Añadir una entrada basta para que aparezca en el panel. `OUTPUT_LIMITS` (64–4096 px) acota
   la resolución de exportación.
 - **Recursos asíncronos**: el canvas no espera a fuentes ni imágenes. Una fuente nueva usada en canvas
   debe añadirse a `CANVAS_FONTS` (`config/typography.js`); una imagen nueva necesita una promesa de
   carga que dispare un redibujado, como `brandMarksReady` en `render/branding.js`.
+- **Marcos**: fotos de relojes completos (con correa) sin fondo, cuadradas, centradas en la pantalla,
+  con la pantalla en alfa 0 y los extremos de la correa desvanecidos. `render/frames/image-frame.js`
+  las convierte en marcos a partir de sus medidas en px (`side`, `screenRadiusPx`, `caseRadiusPx`) y
+  genera la silueta (sombra) y el color de los cantos (vistas giradas); `framesReady` dispara el
+  redibujado cuando cargan. Se identifican con números (1–15) en el desplegable «Bisel». El predeterminado es «Sin marco»
+  (`render/frames/bare-frame.js`, `bare: true`): solo el screenshot en círculo, sin viñeteado ni
+  exportación de «Marco». Medidas y sombra comunes en `render/frames/shared.js`.
 - **Marcas**: PNG monocromos sobre transparente que se recolorean con `source-in`; reservan una franja
   inferior (`brandBandHeight`) que el bloque de texto no invade.
 - **Panel**: la numeración de secciones es automática (contadores CSS) y omite las ocultas

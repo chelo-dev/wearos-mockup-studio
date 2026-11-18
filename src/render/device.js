@@ -1,6 +1,5 @@
 import { circlePath } from '../lib/canvas.js';
 import { findById } from '../lib/registry.js';
-import { FINISHES } from '../config/finishes.js';
 import { FRAMES } from './frames/index.js';
 import { activeEffects, drawEffects } from './effects/index.js';
 import { applyMidDepth, viewOf } from './view.js';
@@ -18,7 +17,7 @@ function paintPlaceholder(ctx, r) {
   ctx.setLineDash([6, 8]); circlePath(ctx, 0, 0, 168); ctx.strokeStyle = 'rgba(255,255,255,0.14)'; ctx.lineWidth = 1.5; ctx.stroke(); ctx.setLineDash([]);
   ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillStyle = 'rgba(236,235,231,0.7)'; ctx.font = '600 22px Manrope, sans-serif'; ctx.fillText('Suelta tu screenshot', 0, -10);
-  ctx.fillStyle = 'rgba(236,235,231,0.42)'; ctx.font = '500 15px "JetBrains Mono", monospace'; ctx.fillText(2 * r + ' × ' + 2 * r + ' px', 0, 22);
+  ctx.fillStyle = 'rgba(236,235,231,0.42)'; ctx.font = '500 15px "JetBrains Mono", monospace'; ctx.fillText('450 × 450 px', 0, 22);
   ctx.restore();
 }
 
@@ -49,27 +48,58 @@ function shadeScreen(ctx, r) {
   const ish = ctx.createRadialGradient(0, 0, r - 29, 0, 0, r);
   ish.addColorStop(0, 'rgba(0,0,0,0)'); ish.addColorStop(1, 'rgba(0,0,0,0.55)');
   ctx.fillStyle = ish; ctx.fillRect(-pad, -pad, pad * 2, pad * 2);
+  // Sombra que el bisel proyecta sobre la pantalla con la luz cenital.
+  // Se rellena un anillo por fuera del recorte: solo su sombra cae dentro.
+  const px = ctx.getTransform().d; // px del lienzo por unidad (vertical)
+  ctx.save();
+  ctx.beginPath(); ctx.arc(0, 0, r + 60, 0, Math.PI * 2); ctx.arc(0, 0, r, 0, Math.PI * 2, true);
+  ctx.fillStyle = '#000';
+  ctx.shadowColor = 'rgba(0,0,0,0.5)'; ctx.shadowBlur = r * 0.1 * px; ctx.shadowOffsetY = r * 0.04 * px;
+  ctx.fill();
+  ctx.restore();
 }
 
+let sideCanvas = null;
+
 /**
- * Canto lateral que asoma al girar el reloj: la franja entre la cara
- * (elipse centrada) y la trasera (la misma elipse desplazada `back`).
+ * Canto lateral que asoma al girar el reloj: la silueta extruida desde la cara
+ * (x = 0) hasta la trasera (x = `back`), pintada con el color del borde de la
+ * foto en ese lado (caja, botones y correa) y sombreada hacia la trasera. Se
+ * compone en un lienzo auxiliar a la resolución final (`scale` px por unidad).
  */
-function drawCaseSide(ctx, frame, finish, { squeeze, back }) {
-  const R = frame.caseRadius, rx = R * squeeze, side = Math.sign(back);
-  ctx.beginPath();
-  ctx.ellipse(back, 0, rx, R, 0, -Math.PI / 2, Math.PI / 2, side < 0);
-  ctx.ellipse(0, 0, rx, R, 0, Math.PI / 2, -Math.PI / 2, side > 0);
-  ctx.closePath();
-  // Luz desde arriba y caída hacia la trasera redondeada.
-  const [light, dark] = finish.crown;
-  const vg = ctx.createLinearGradient(0, -R, 0, R);
-  vg.addColorStop(0, light); vg.addColorStop(0.3, finish.stops[1]); vg.addColorStop(0.65, finish.stops[0]); vg.addColorStop(1, dark);
-  ctx.fillStyle = vg; ctx.fill();
-  const hg = ctx.createLinearGradient(back + side * rx, 0, side * rx, 0);
-  hg.addColorStop(0, 'rgba(0,0,0,0.6)'); hg.addColorStop(0.4, 'rgba(0,0,0,0.12)');
-  hg.addColorStop(0.8, 'rgba(255,255,255,0.10)'); hg.addColorStop(1, 'rgba(0,0,0,0.3)');
-  ctx.fillStyle = hg; ctx.fill();
+function drawCaseSide(ctx, frame, { squeeze, back }, scale) {
+  const { silhouette, edges, size, caseRadius } = frame;
+  const span = Math.abs(back), dir = Math.sign(back);
+  const w = Math.ceil((size + span) * scale) + 2, h = Math.ceil(size * scale) + 2;
+  if (!sideCanvas) sideCanvas = document.createElement('canvas');
+  sideCanvas.width = w;
+  sideCanvas.height = h;
+  const o = sideCanvas.getContext('2d');
+  // Origen del marco en el lienzo auxiliar: centrado entre la cara y la trasera.
+  o.setTransform(scale, 0, 0, scale, w / 2 - back / 2 * scale, h / 2);
+  const steps = Math.ceil(span * 2);
+  for (let i = 0; i < steps; i++) {
+    o.save();
+    o.translate(back * (1 - i / steps), 0);
+    o.scale(squeeze, 1);
+    o.drawImage(silhouette, -size / 2, -size / 2, size, size);
+    o.restore();
+  }
+  o.globalCompositeOperation = 'source-in';
+  o.imageSmoothingEnabled = true;
+  o.drawImage(edges[dir < 0 ? 0 : 1], -size, -size / 2, size * 2 + span, size);
+
+  // Sombra: oscuro en la trasera, más claro junto a la cara, con un filo de luz arriba.
+  o.globalCompositeOperation = 'source-atop';
+  const edge = dir * caseRadius * squeeze;
+  const hg = o.createLinearGradient(back + edge, 0, edge, 0);
+  hg.addColorStop(0, 'rgba(0,0,0,0.7)'); hg.addColorStop(0.55, 'rgba(0,0,0,0.38)'); hg.addColorStop(1, 'rgba(0,0,0,0.12)');
+  o.fillStyle = hg; o.fillRect(-size, -size, size * 2 + span, size * 2);
+  const vg = o.createLinearGradient(0, -caseRadius, 0, caseRadius);
+  vg.addColorStop(0, 'rgba(255,255,255,0.18)'); vg.addColorStop(0.4, 'rgba(255,255,255,0)'); vg.addColorStop(1, 'rgba(0,0,0,0.25)');
+  o.fillStyle = vg; o.fillRect(-size, -size, size * 2 + span, size * 2);
+
+  ctx.drawImage(sideCanvas, back / 2 - w / 2 / scale, -h / 2 / scale, w / scale, h / scale);
 }
 
 /**
@@ -78,7 +108,6 @@ function drawCaseSide(ctx, frame, finish, { squeeze, back }) {
  */
 export function drawDevice(ctx, state, { x, y, scale, frameOnly = false }) {
   const frame = findById(FRAMES, state.frame);
-  const finish = findById(FINISHES, state.finish);
   const shadow = state.shadow / 100;
   const r = frame.screen.radius;
   const env = { frame };
@@ -91,27 +120,25 @@ export function drawDevice(ctx, state, { x, y, scale, frameOnly = false }) {
   applyMidDepth(ctx, view);
   if (!frameOnly && shadow > 0) frame.drawShadow(ctx, shadow, scale);
   ctx.restore();
-  if (view.back) drawCaseSide(ctx, frame, finish, view);
-  ctx.save();
-  applyMidDepth(ctx, view);
-  frame.drawButtons(ctx, { finish });
-  ctx.restore();
+  if (view.back && frame.edges) drawCaseSide(ctx, frame, view, scale);
 
   // Cara del reloj: todo lo que sigue usa coordenadas del marco estrechadas por el giro.
   ctx.scale(view.squeeze, 1);
-  frame.drawBody(ctx, { finish, ticks: state.ticks });
+  frame.drawBody(ctx);
 
   ctx.save();
   frame.screenPath(ctx);
   ctx.clip();
   if (frameOnly) punchScreen(ctx, r);
   else paintScreen(ctx, r, state.screenshot);
-  shadeScreen(ctx, r);
+  if (!frame.bare) shadeScreen(ctx, r);
   drawEffects(ctx, activeEffects(state, 'screen'), env);
   ctx.restore();
 
-  frame.screenPath(ctx);
-  ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  if (!frame.bare) {
+    frame.screenPath(ctx);
+    ctx.strokeStyle = 'rgba(0,0,0,0.6)'; ctx.lineWidth = 1.5; ctx.stroke();
+  }
   drawEffects(ctx, activeEffects(state, 'device'), env);
   ctx.restore();
 }

@@ -1,14 +1,11 @@
 import { findById } from '../lib/registry.js';
 import { MODES, OUTPUT_LIMITS } from '../config/modes.js';
 import { GRADIENT_PRESETS, GRADIENT_TYPES } from '../config/backgrounds.js';
-import { FINISHES } from '../config/finishes.js';
-import { STRAP_STYLES } from '../config/straps.js';
 import { VIEWS } from '../config/views.js';
 import { TEXT_TONES, TITLE_FONTS } from '../config/typography.js';
 import { BRAND_MARKS } from '../config/branding.js';
 import { FRAMES } from '../render/frames/index.js';
 import { EFFECTS } from '../render/effects/index.js';
-import { STRAP_MATERIALS } from '../render/strap.js';
 import { resolveOutput } from '../render/scene.js';
 import { bindCheckbox, bindChoice, bindInput, bindProp, bindText } from './controls.js';
 import { acceptScreenshot, bindDropTarget } from './screenshot.js';
@@ -53,7 +50,10 @@ function applyPreset(p, state) {
 export function mountPanel(root, store) {
   const $ = (id) => root.querySelector('#' + id);
 
-  bindText(store, $('frame-badge'), (st) => 'WEAR OS · MARCO ' + currentFrame(st).size + ' PX');
+  bindText(store, $('frame-badge'), (st) => {
+    const frame = currentFrame(st);
+    return 'WEAR OS · ' + (frame.bare ? 'SIN MARCO' : 'MARCO ' + frame.size + ' PX');
+  });
 
   // Pantalla
   const dropzone = $('dropzone');
@@ -129,16 +129,11 @@ export function mountPanel(root, store) {
 
   // Dispositivo
   $('frame-control').hidden = FRAMES.length < 2;
-  bindChoice(store, $('frame-options'), { options: FRAMES, read: (st) => st.frame, write: set('frame') });
+  $('frame-select').replaceChildren(...FRAMES.map(({ id, label }) => new Option(label, id)));
+  bindInput(store, $('frame-select'), { read: (st) => st.frame, write: set('frame'), event: 'change' });
   bindChoice(store, $('view-options'), { options: VIEWS, read: (st) => st.view, write: set('view') });
-  bindChoice(store, $('finish-options'), { options: FINISHES, read: (st) => st.finish, write: set('finish') });
-  bindChoice(store, $('strap-options'), { options: STRAP_STYLES, read: (st) => st.strap, write: set('strap') });
-  bindChoice(store, $('strap-material-options'), { options: STRAP_MATERIALS, read: (st) => st.strapMaterial, write: set('strapMaterial') });
-  bindInput(store, $('strap-color'), { read: (st) => st.strapColor, write: set('strapColor') });
-  bindProp(store, $('strap-color'), 'disabled', (st) => !findById(STRAP_MATERIALS, st.strapMaterial).usesColor);
   bindInput(store, $('size-input'), { read: (st) => st.size, write: set('size', Number) });
   bindText(store, $('size-value'), (st) => st.size + '%');
-  bindCheckbox(store, $('ticks-input'), { read: (st) => st.ticks, write: set('ticks', Boolean) });
 
   // Marca
   $('brand-options').replaceChildren(...BRAND_MARKS.map((mark) => {
