@@ -1,7 +1,7 @@
 import { MODES } from './config/modes.js';
 import { BRAND_MARKS } from './config/branding.js';
 import { FRAMES } from './render/frames/index.js';
-import { EFFECTS } from './render/effects/index.js';
+import { EFFECTS, effectDefaults } from './render/effects/index.js';
 
 /** Estado inicial de la aplicación. Toda la UI y el render derivan de él. */
 export function createInitialState() {
@@ -37,7 +37,8 @@ export function createInitialState() {
 
     // Efectos
     shadow: 70,
-    effects: Object.fromEntries(EFFECTS.map((fx) => [fx.id, fx.enabledByDefault])),
+    // Efectos: { [id]: { on, ...valores de sus ajustes } }
+    effects: Object.fromEntries(EFFECTS.map((fx) => [fx.id, effectDefaults(fx)])),
 
     // Marca: logo y marca de agua fijos en las esquinas inferiores
     brand: Object.fromEntries(BRAND_MARKS.map((m) => [m.id, { show: false, color: m.color }])),

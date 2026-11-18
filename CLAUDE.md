@@ -41,7 +41,7 @@ y la vista previa se redibuja como mucho una vez por `requestAnimationFrame` (`u
 - **Render** (`src/render/`): función pura del estado que no toca el DOM de la UI. `scene.js#renderMockup`
   lo usan tanto la vista previa (encajada en 1080 × 1920 por `previewSize`) como la exportación (lienzo
   aparte a la resolución exacta). Orden de dibujo: fondo → efectos `background` → reloj (sombra, canto
-  lateral si está girado, foto, pantalla, efectos `screen` y `device`) → texto de funcionalidades → marcas (logo/marca de agua).
+  lateral si está girado, foto con efectos `body`, pantalla, efectos `screen` y `device`) → texto de funcionalidades → marcas (logo/marca de agua).
 - **Escalas**: dos sistemas de unidades.
   - Medidas del lienzo en px de un lienzo de referencia de 1080: multiplícalas por
     `scene.unit = min(W, H) / 1080`.
@@ -50,7 +50,8 @@ y la vista previa se redibuja como mucho una vez por `requestAnimationFrame` (`u
     equivale a 512 unidades (`DEVICE_SPAN` en `scene.js`); `frame.size` es el lado de la foto.
 - **Registros extensibles**: `render/frames/index.js` (`FRAMES`) y `render/effects/index.js` (`EFFECTS`)
   documentan su contrato en el propio archivo; el panel genera sus controles a partir de ellos.
-  `layer` de un efecto decide la capa y el sistema de coordenadas.
+  `layer` de un efecto decide la capa y el sistema de coordenadas; sus `params` generan deslizadores y
+  su estado es `effects[id] = { on, ...valores }`.
 - **Datos** (`src/config/`): modos y su `layout(W, H)`, degradados, orientaciones, tipografías y
   marcas. Añadir una entrada basta para que aparezca en el panel. `OUTPUT_LIMITS` (64–4096 px) acota
   la resolución de exportación.

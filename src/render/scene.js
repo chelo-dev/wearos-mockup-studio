@@ -1,7 +1,7 @@
 import { findById } from '../lib/registry.js';
 import { MODES } from '../config/modes.js';
 import { FRAMES } from './frames/index.js';
-import { activeEffects, drawEffects } from './effects/index.js';
+import { drawEffects } from './effects/index.js';
 import { isLightBackground, paintBackground } from './background.js';
 import { drawDevice } from './device.js';
 import { drawFeatureList } from './feature-list.js';
@@ -60,7 +60,7 @@ export function renderMockup(canvas, state, { width: W, height: H }) {
   ctx.save();
   ctx.clearRect(0, 0, W, H);
   paintBackground(ctx, scene, state);
-  drawEffects(ctx, activeEffects(state, 'background'), scene);
+  drawEffects(ctx, state, 'background', scene);
   drawDevice(ctx, state, { x: scene.cx, y: scene.cy, scale });
   if (area.box) {
     // El texto no baja hasta la franja de las marcas para no pisarlas.

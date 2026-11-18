@@ -33,7 +33,9 @@ import { imageFrame } from './image-frame.js';
  *   depth         Grosor visible del canto cuando el reloj se gira (ver config/views.js).
  *   screen        { radius, hint }: radio de la pantalla y texto de ayuda.
  *   highlights    [{ x, y, size, alpha }] puntos para el efecto «Destellos».
- *   image         Foto del reloj; `silhouette`, su forma opaca (null hasta que carga).
+ *   photoPixel    Unidades de diseño que mide un px de la foto (0 sin foto).
+ *   image         Foto del reloj; `silhouette`, su forma opaca, y `matte`, esa forma
+ *                 sin semitransparencias (null hasta que carga).
  *   ready         Promesa que resuelve cuando la foto está lista para pintarse.
  *   screenPath(ctx)                     Traza el contorno de la pantalla.
  *   drawShadow(ctx, strength, scale)    Sombra proyectada (strength 0–1).
